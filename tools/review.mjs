@@ -36,6 +36,11 @@ async function capture(command, args, env = process.env) {
   }
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const hasPendingStaleSource = (data) => Object.values(data?.sources || {}).some(
+  (s) => s && s.status !== 'unconfigured' && s.collection?.cache === 'stale' && ['queued', 'running'].includes(s.collection?.state),
+);
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   let local;
@@ -47,7 +52,19 @@ async function main() {
   if (args.app || local?.slug) serverArgs.push('--app', args.app || local.slug);
   if (local?.workspace) serverArgs.push('--workspace', String(local.workspace));
   if (args.check) serverArgs.push('--check');
-  const server = await capture(cli ? process.execPath : 'sprid', cli ? [cli, ...serverArgs] : serverArgs);
+  const pullServer = () => capture(cli ? process.execPath : 'sprid', cli ? [cli, ...serverArgs] : serverArgs);
+  let server = await pullServer();
+  // When a stale cache triggers a background collection, wait briefly so one
+  // run returns today's refreshed packet instead of yesterday's snapshot.
+  const pollMs = Number(process.env.SPRID_REVIEW_POLL_MS ?? 5000);
+  if (!args.check && !args.noWait && server.ok && hasPendingStaleSource(server.data)) {
+    for (let attempt = 0; attempt < 3 && hasPendingStaleSource(server.data); attempt++) {
+      if (pollMs > 0) await sleep(pollMs);
+      const next = await pullServer();
+      if (!next.ok) break;
+      server = next;
+    }
+  }
   if (server.ok && (!server.data?.profile?.slug || !server.data?.sources)) throw new Error('Sprid returned an invalid marketing-review packet');
   const remote = server.ok ? server.data.profile : null;
   if (remote && local && remote.slug !== local.slug) throw new Error('Sprid returned a different app');
@@ -63,9 +80,12 @@ async function main() {
     await Promise.all(Object.entries(mapping).map(async ([source, script]) => {
       const fromServer = server.ok ? server.data.sources[source] : null;
       // A source the server cannot reach from its own network (Bing throttles
-      // cloud egress) says `localOnly`: read it here instead.
+      // cloud egress) says `localOnly`: read it here instead. Unconfigured
+      // sources also fall through so a local key still works when present.
       const localOnly = fromServer?.data?.localOnly === true;
-      if (!localOnly && (['ready', 'partial', 'pending'].includes(fromServer?.status) || (fromServer?.collection && fromServer.collection.state !== 'disabled'))) {
+      const serverHandles = !localOnly && fromServer?.status !== 'unconfigured'
+        && (['ready', 'partial', 'pending'].includes(fromServer?.status) || (fromServer?.collection && fromServer.collection.state !== 'disabled'));
+      if (serverHandles) {
         packet.sources[source] = { via: 'sprid', ...fromServer };
         return;
       }

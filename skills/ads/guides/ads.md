@@ -256,8 +256,8 @@ For Sprid-managed Meta ad sets, Home shows one word and one line: **On plan**,
 against the point where a rule asks you, and the next read date. Your agent
 reads the same with `ads_status`. A campaign appears in your to-do list only
 when it needs you: a rule fired, Meta stopped delivering it, it reached the
-spend the plan asks at, or a read date came. You get a push when that word
-changes, not every day.
+spend the plan asks at, or a read date came. You get a push only when it moves
+to **Needs you**, never for quiet status changes.
 
 Sprid schedules a first read on day 7, weekly reads and an end read. Use these
 as checkpoints: check delivery and measurement first, then judge outcomes only

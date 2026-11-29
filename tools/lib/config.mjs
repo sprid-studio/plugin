@@ -138,6 +138,7 @@ export function parseArgs(argv) {
     else if (argv[i] === '--request-reports') a.requestReports = true;
     else if (argv[i] === '--pages') a.pages = parseInt(argv[++i], 10);
     else if (argv[i] === '--check') a.check = true;
+    else if (argv[i] === '--no-wait') a.noWait = true;
     else if (argv[i] === '--json') a.json = true;
     else if (!a.app && !argv[i].startsWith('--')) a.app = argv[i];
     else throw new Error(`Unknown argument: ${argv[i]}`);

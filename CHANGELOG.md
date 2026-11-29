@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.3 - 2026-11-29
+
+- Marketing review pulls now wait briefly for a stale queued refresh before writing the evidence packet (pass `--no-wait` to skip), and still run local fallback collectors when a source is unconfigured on the server.
+- Advertising guide clarifies that ad verdict push notifications fire only when an ad set moves to Needs you.
+
 ## 1.8.2 - 2026-11-24
 
 - Adds `references/ad-persuasion.md` and connects it to the `ads` and `principles` skills: one desire per ad, five awareness and market-sophistication stages, broad buying-moment hooks on card 1 over narrow CPM gatekeepers, open loops for swipe pull, gradualization before price, camouflage, and creative vs post-click troubleshooting.
